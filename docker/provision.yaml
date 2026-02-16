@@ -1,0 +1,64 @@
+---
+# Custom provision configuration for China Medical University Digital Slide Archive
+# This file configures DSA with Chinese-translated HistomicsUI branding
+
+force: False
+samples: False
+clean-delete-locks: True
+sample-collection: Samples
+sample-folder: Images
+use-defaults: True
+mongo-compat: True
+rebuild-client: False
+# Default admin user if there are no admin users
+# IMPORTANT: Change the default password immediately after first login
+admin:
+  login: admin
+  password: password
+  firstName: Admin
+  lastName: Admin
+  email: admin@nowhere.nil
+  public: True
+assetstore:
+  method: createFilesystemAssetstore
+  name: Assetstore
+  root: /assetstore
+resources:
+  - model: collection
+    name: Tasks
+    creator: resource:admin
+    public: True
+  - model: folder
+    parent: resource:collection/Tasks
+    parentType: collection
+    name: "Slicer CLI Web Tasks"
+    creator: resource:admin
+    public: True
+settings:
+  worker.broker: "amqp://guest:guest@rabbitmq"
+  worker.backend: "rpc://guest:guest@rabbitmq"
+  worker.api_url: "http://girder:8080/api/v1"
+  worker.direct_path: True
+  core.brand_name: "中國醫藥大學數位切片資料庫"
+  histomicsui.webroot_path: "histomics"
+  histomicsui.alternate_webroot_path: "histomicstk"
+  histomicsui.delete_annotations_after_ingest: True
+  homepage.markdown: |-
+    # 中國醫藥大學數位切片資料庫
+    ---
+    ## 生物資訊平台
+
+    歡迎使用**中國醫藥大學數位切片資料庫** (China Medical University Digital Slide Archive)。
+
+    本系統提供數位病理切片的管理、瀏覽與標註功能。
+
+    開發者可參考 [REST API 文件](api/v1) 進行系統整合。
+
+    [HistomicsUI 切片檢視器](histomics) 已啟用。
+  slicer_cli_web.task_folder: "resourceid:collection/Tasks/Slicer CLI Web Tasks"
+slicer-cli-image-pull:
+  - dsarchive/histomicstk:latest
+worker-rabbitmq-user: guest
+worker-rabbitmq-pass: guest
+worker-config: /opt/girder_worker/girder_worker/worker.local.cfg
+worker: {}
