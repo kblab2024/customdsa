@@ -1,0 +1,112 @@
+---
+# Docker Compose for China Medical University Digital Slide Archive
+# Custom UI version with Chinese branding: "中國醫藥大學數位切片資料庫"
+#
+# Usage:
+#   cp .env.example .env
+#   # Edit .env and set DSA_USER=$(id -u):$(id -g)
+#   docker compose up -d
+
+services:
+  girder:
+    image: dsarchive/dsa_common
+    privileged: true
+    environment:
+      DSA_USER: ${DSA_USER:-}
+      DSA_PROVISION_YAML: ${DSA_PROVISION_YAML:-/opt/digital_slide_archive/devops/dsa/provision.yaml}
+    restart: unless-stopped
+    ports:
+      - "${DSA_PORT:-8080}:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./assetstore:/assetstore
+      - ./logs:/logs
+      # Mount the custom Chinese provision file
+      - ./provision.yaml:/opt/digital_slide_archive/devops/dsa/provision.yaml
+      # Mount the original English provision file (for switching)
+      - ./provision.original.yaml:/opt/digital_slide_archive/devops/dsa/provision.original.yaml
+    depends_on:
+      - mongodb
+      - memcached
+      - rabbitmq
+    command: /opt/digital_slide_archive/devops/dsa/start_girder.sh
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/v1/system/version"]
+      interval: 5m
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  mongodb:
+    image: "mongo:latest"
+    user: ${DSA_USER:-PLEASE SET DSA_USER}
+    restart: unless-stopped
+    command: --maxConns 1000
+    volumes:
+      - ./db:/data/db
+    logging:
+      options:
+        max-size: "10M"
+        max-file: "5"
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 5m
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  memcached:
+    image: memcached
+    command: -m 4096 --max-item-size 8M
+    restart: unless-stopped
+    logging:
+      options:
+        max-size: "10M"
+        max-file: "5"
+    healthcheck:
+      test: ["CMD", "bash", "-c", 'exec 3<>/dev/tcp/localhost/11211; printf "stats\nquit\n" >&3; cat <&3']
+      interval: 5m
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  rabbitmq:
+    image: "rabbitmq:latest"
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-}
+    logging:
+      options:
+        max-size: "10M"
+        max-file: "5"
+    healthcheck:
+      test: rabbitmq-diagnostics -q ping
+      interval: 30s
+      timeout: 30s
+      retries: 3
+
+  worker:
+    image: dsarchive/dsa_common
+    environment:
+      DSA_USER: ${DSA_USER:-}
+      DSA_WORKER_CONCURRENCY: ${DSA_WORKER_CONCURRENCY:-2}
+      DSA_PROVISION_YAML: ${DSA_PROVISION_YAML:-/opt/digital_slide_archive/devops/dsa/provision.yaml}
+      TMPDIR:
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${TMPDIR:-/tmp}:${TMPDIR:-/tmp}
+    depends_on:
+      - rabbitmq
+    command: /opt/digital_slide_archive/devops/dsa/start_worker.sh
+    healthcheck:
+      test: ["CMD", "celery", "-b", "amqp://rabbitmq:5672", "inspect", "ping"]
+      interval: 5m
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    logging:
+      options:
+        max-size: "10M"
+        max-file: "5"
