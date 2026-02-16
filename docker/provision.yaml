@@ -10,6 +10,8 @@ sample-folder: Images
 use-defaults: True
 mongo-compat: True
 rebuild-client: False
+# Default admin user if there are no admin users
+# IMPORTANT: Change the default password immediately after first login
 admin:
   login: admin
   password: password

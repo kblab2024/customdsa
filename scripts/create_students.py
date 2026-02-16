@@ -20,6 +20,7 @@ using the pattern: <login>@dsa
 """
 
 import argparse
+import base64
 import csv
 import json
 import sys
@@ -74,8 +75,6 @@ def authenticate(base_url, login, password):
     req = urllib.request.Request(url, method="GET")
 
     # Girder uses HTTP Basic Auth for the authentication endpoint
-    import base64
-
     credentials = base64.b64encode(f"{login}:{password}".encode()).decode()
     req.add_header("Authorization", f"Basic {credentials}")
     req.add_header("Content-Type", "application/x-www-form-urlencoded")
@@ -187,8 +186,8 @@ def main():
     )
     parser.add_argument(
         "--admin-password",
-        default="password",
-        help="Admin password (default: password)",
+        required=True,
+        help="Admin password",
     )
     parser.add_argument(
         "--student-list",

@@ -72,7 +72,7 @@ Run the script:
 python scripts/create_students.py \
     --api-url http://localhost:8080/api/v1 \
     --admin-login admin \
-    --admin-password password \
+    --admin-password YOUR_ADMIN_PASSWORD \
     --student-list scripts/sample_students.csv \
     --dry-run
 
@@ -80,7 +80,7 @@ python scripts/create_students.py \
 python scripts/create_students.py \
     --api-url http://localhost:8080/api/v1 \
     --admin-login admin \
-    --admin-password password \
+    --admin-password YOUR_ADMIN_PASSWORD \
     --student-list scripts/sample_students.csv
 ```
 
